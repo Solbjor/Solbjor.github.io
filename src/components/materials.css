@@ -1,0 +1,48 @@
+/* Neutral raster tiles tint to the enamel, fabric and lighting already in the SVG. */
+.flight {
+  --enamel-texture-opacity: .54;
+  --panel-texture-opacity: .37;
+  --deck-texture-opacity: .15;
+  --acoustic-texture-opacity: .44;
+  --ceiling-texture-opacity: .38;
+  --carpet-texture-opacity: .28;
+  --upholstery-texture-opacity: .48;
+  --material-blend: soft-light;
+}
+.flight[data-textures="off"] { --material-strength: 0; }
+.material-overlay {
+  pointer-events: none;
+  mix-blend-mode: var(--surface-blend, var(--material-blend));
+  opacity: calc(var(--material-strength, 1) * var(--material-opacity));
+}
+.material-enamel {
+  --material-opacity: var(--enamel-texture-opacity);
+  --surface-blend: var(--enamel-texture-blend);
+}
+.material-enamel.finish-panel { --material-opacity: var(--panel-texture-opacity); }
+.material-enamel.finish-deck { --material-opacity: var(--deck-texture-opacity); }
+.material-acoustic {
+  --material-opacity: var(--acoustic-texture-opacity);
+  --surface-blend: var(--acoustic-texture-blend);
+}
+.material-ceiling {
+  --material-opacity: var(--ceiling-texture-opacity);
+  --surface-blend: var(--ceiling-texture-blend);
+}
+.material-carpet {
+  --material-opacity: var(--carpet-texture-opacity);
+  --surface-blend: var(--carpet-texture-blend);
+}
+.material-upholstery {
+  --material-opacity: var(--upholstery-texture-opacity);
+  --surface-blend: var(--upholstery-texture-blend);
+}
+
+.light-spill { stop-color: color-mix(in srgb, var(--phos) 12%, var(--tile-light)); }
+.fixture-halo { opacity: .10; }
+.enamel-edge-light {
+  fill: none;
+  stroke: var(--panel-hi);
+  stroke-width: 1.2;
+  opacity: .45;
+}

@@ -1,28 +1,34 @@
 import { CarpetMaterial, MaterialPatterns, MaterialSurface } from './RoomFinishes'
 import { InstrumentMaterials } from './InstrumentBay'
-import { quad, wallPoint } from './roomLayout'
+import { quad, ROOM_WALL, W, wallPoint } from './roomLayout'
 
-const ceiling = 'M0 0H1440V104L1300 139H140L0 104Z'
-const floor = 'M140 437H1300L1440 474V736H0V474Z'
+const { outerX, rearX } = ROOM_WALL
+function boundary(height: number) {
+  return [wallPoint(outerX, height), wallPoint(rearX, height),
+    wallPoint(rearX, height, true), wallPoint(outerX, height, true)].join(' L')
+}
+const ceiling = `M${boundary(0)} V0 H${outerX} Z`
+const floor = `M${boundary(1)} V736 H${outerX} Z`
 
 function WallPanels({ right }: { right?: boolean }) {
-  const divisions = [0, .38, .66, .86, 1]
-  return <g transform={right ? 'translate(1440) scale(-1 1)' : undefined}>
+  const divisions = [outerX, -140, -60, 0, .38 * rearX, .66 * rearX, .86 * rearX, rearX]
+  return <g transform={right ? `translate(${W}) scale(-1 1)` : undefined}>
+    <path d={`M${wallPoint(outerX, 0)} L${wallPoint(rearX, 0)} L${wallPoint(rearX, 1)} L${wallPoint(outerX, 1)} Z`} className="r-wall" />
     {divisions.slice(1).map((end, i) => {
       const start = divisions[i]!
       const panel = (top: number, bottom: number, fill: string) => (
-        <polygon fill={fill} points={[wallPoint(start + .009, top), wallPoint(end - .007, top),
-          wallPoint(end - .007, bottom), wallPoint(start + .009, bottom)].join(' ')} />
+        <polygon fill={fill} points={[wallPoint(start + 1.26, top), wallPoint(end - .98, top),
+          wallPoint(end - .98, bottom), wallPoint(start + 1.26, bottom)].join(' ')} />
       )
       return <g key={end}>
         <MaterialSurface material="acoustic">{panel(.012, .68, 'url(#wall-laminate)')}</MaterialSurface>
         {panel(.692, .964, 'url(#wall-dado)')}
       </g>
     })}
-    <polygon points={[wallPoint(0,0), wallPoint(1,0), wallPoint(1,.09), wallPoint(0,.09)].join(' ')} opacity=".45" fill="url(#junction)" />
-    <polygon points={[wallPoint(0,.675), wallPoint(1,.675), wallPoint(1,.694), wallPoint(0,.694)].join(' ')} fill="var(--trim-shadow)" />
-    <path d={`M${wallPoint(0,.677)} L${wallPoint(1,.677)}`} stroke="var(--wall-light)" strokeWidth="1.5" />
-    <path d="M0 464L140 429V437L0 474Z" fill="var(--trim-shadow)" />
+    <polygon points={[wallPoint(outerX,0), wallPoint(rearX,0), wallPoint(rearX,.09), wallPoint(outerX,.09)].join(' ')} opacity=".45" fill="url(#junction)" />
+    <polygon points={[wallPoint(outerX,.675), wallPoint(rearX,.675), wallPoint(rearX,.694), wallPoint(outerX,.694)].join(' ')} fill="var(--trim-shadow)" />
+    <path d={`M${wallPoint(outerX,.677)} L${wallPoint(rearX,.677)}`} stroke="var(--wall-light)" strokeWidth="1.5" />
+    <path d={`M${wallPoint(outerX,.973)} L${wallPoint(rearX,.973)} L${wallPoint(rearX,1)} L${wallPoint(outerX,1)} Z`} fill="var(--trim-shadow)" />
   </g>
 }
 
@@ -79,7 +85,6 @@ export function RoomArchitecture() {
 
 function RoomWalls() {
   return <>
-      <path d="M0 104L140 139V437L0 474ZM1440 104L1300 139V437L1440 474Z" className="r-wall" />
       <WallPanels /><WallPanels right />
       <rect x="140" y="139" width="1160" height="298" fill="var(--trim-shadow)" />
       {Array.from({ length: 12 }, (_, i) => (

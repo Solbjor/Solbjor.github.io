@@ -1,0 +1,15 @@
+/* Reserve enough height for the projection cases when the dialog is wide. */
+@media (min-width: 721px) {
+  .station-dialog .seated-sightline { min-height: 22vw; }
+}
+
+/* Frame all three displays on phones. The enclosing sightline clips the
+   surrounding room while the SVG can paint outside its camera rectangle. */
+@media (max-width: 720px) {
+  .seated-sightline .scene-art.seated-architecture {
+    left: 0;
+    width: 100%;
+    transform: none;
+    overflow: visible;
+  }
+}

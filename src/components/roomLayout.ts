@@ -47,12 +47,14 @@ export function quad(x1: number, x2: number, y: number, back: number, front: num
     .map((point) => point.join(',')).join(' ')
 }
 
-// Map a panel corner onto the left return wall; mirror the assembly for the right.
-export function wallPoint(depth: number, height: number) {
-  const scale = 1 + (1 - depth) * 140 / (VANISH_X - 140)
-  return project(140, 139 + height * 298, scale).join(',')
+// Both viewpoints see the same return walls. Extend the room beyond the
+// overview frame so the offset seat can see past its left edge.
+export const ROOM_WALL = { outerX: -240, rearX: 140, top: 139, bottom: 437 }
+export function wallPoint(x: number, height: number, right = false) {
+  const { rearX, top, bottom } = ROOM_WALL
+  const depth = (VANISH_X - x) / (VANISH_X - rearX)
+  return project(right ? W - rearX : rearX, top + height * (bottom - top), depth).join(',')
 }
-
 
 // Follow the rear corners of the hood and the front edge of the desk. Neighboring
 // hit regions meet at the same projected seam as the illustrated bays.
