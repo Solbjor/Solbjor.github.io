@@ -19,7 +19,7 @@ export function SeatedRoom({ narrow, readout, catalog }: { narrow: boolean; read
     <svg className="scene-art seated-architecture" viewBox={narrow ? '210 0 1010 375' : '0 0 1440 375'}
       preserveAspectRatio={narrow ? 'xMidYMid meet' : 'xMidYMid slice'} focusable="false">
       <rect width="1440" height="460" fill="var(--wall-body)" />
-      <g transform={seatTransform(.34)}>
+      <g data-seat-depth="wall" transform={seatTransform(.34)}>
         <use href="#flight-room-shell" />
         <use href="#flight-projection-wall" />
         <g transform={narrow ? undefined : 'translate(72 0) scale(.9 1)'}>
@@ -32,7 +32,7 @@ export function SeatedRoom({ narrow, readout, catalog }: { narrow: boolean; read
         </g>
       </g>
       {BANKS.filter(bank => bank.scale < PAYLOAD_STATION.scale).map(bank =>
-        <g key={bank.x} transform={seatTransform(bank.scale, true)}>
+        <g key={bank.x} data-seat-depth="rear" transform={seatTransform(bank.scale, true)}>
           <ConsoleBank {...bank} showPlates={false} />
         </g>
       )}

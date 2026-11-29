@@ -10,16 +10,16 @@ const orbits = jobPlanets.map((planet, index) => {
   return { planet, rx: 68 + 46 * track, ry: 40 + 19.5 * track, phase: index * 2.39996 + 0.4, period: 65 + 19 * track }
 })
 
-function useOrbitTime(paused: boolean) {
+function useOrbitTime(paused: boolean, isTravelling: () => boolean) {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     if (paused) return
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const timer = window.setInterval(() => {
-      if (!motion.matches && !document.hidden) setSeconds((time) => time + 0.05)
+      if (!motion.matches && !document.hidden && !isTravelling()) setSeconds((time) => time + 0.05)
     }, 50)
     return () => window.clearInterval(timer)
-  }, [paused])
+  }, [paused, isTravelling])
   return seconds
 }
 
@@ -43,13 +43,14 @@ function leg(from: Point, to: Point, departureRadius: number, arrivalRadius: num
   return `M ${start.x} ${start.y} Q ${cx} ${cy} ${end.x} ${end.y}`
 }
 
-export function OrbitalTelemetry({ selected, showRoute, paused, onSelect }: {
+export function OrbitalTelemetry({ selected, showRoute, paused, isTravelling, onSelect }: {
   selected: TelemetryPlanet
   showRoute: boolean
   paused: boolean
+  isTravelling: () => boolean
   onSelect: (id: string) => void
 }) {
-  const seconds = useOrbitTime(paused)
+  const seconds = useOrbitTime(paused, isTravelling)
   const positions = orbits.map((orbit) => ({ ...orbit.planet, ...positionAt(orbit, seconds) }))
   const earth = positionAt(EARTH_ORBIT, seconds)
   const target = positions.find(({ id }) => id === selected.id)!

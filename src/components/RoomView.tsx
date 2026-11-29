@@ -92,6 +92,9 @@ export function RoomView({ header, textures, bootCycle }: {
           <rect x="-1440" y="-450" width="4320" height="450" className="r-ceil" />
           <rect x="-1440" width="1440" height="740" className="r-wall" />
           <rect x="1440" width="1440" height="740" className="r-wall" />
+          <rect x="-1440" y="735" width="4320" height="600" className="camera-floor-extension" />
+          <rect x="-240" y="736" width="1920" height="300" fill="url(#material-carpet-band-39)"
+            className="camera-floor-pile material-overlay material-carpet" />
           <RoomMaterials />
           <g id="flight-room-shell"><RoomArchitecture /></g>
         </svg>
@@ -102,7 +105,7 @@ export function RoomView({ header, textures, bootCycle }: {
           <svg x="400" y="84" width="640" height="330" viewBox="0 0 960 495" className="plot-screen">
             {mode === 'earth'
               ? <EarthMap selectedProject={selectedProject} onSelect={setSelectedProject} />
-              : <OrbitalTelemetry selected={selected} showRoute={showRoute} paused={orbitsPaused} onSelect={select} />}
+              : <OrbitalTelemetry selected={selected} showRoute={showRoute} paused={orbitsPaused} isTravelling={camera.isTravelling} onSelect={select} />}
           </svg>
           <rect x="400" y="84" width="640" height="330" fill="url(#scan)" className="r-scanlines" />
 
@@ -133,7 +136,7 @@ export function RoomView({ header, textures, bootCycle }: {
             {banks.map(bank => <ConsoleBank key={bank.x} {...bank} />)}
           </svg>
         ))}
-        <svg {...frame} className="scene-art camera-plane" aria-hidden="true">
+        <svg {...frame} className="scene-art camera-plane" data-camera-chrome="" aria-hidden="true">
           <rect x="-1440" y="736" width="4320" height="900" className="r-console" />
           <rect x="-1440" y="726" width="4320" height="12" className="r-desk" />
         </svg>
@@ -203,14 +206,17 @@ export function RoomView({ header, textures, bootCycle }: {
         aria-labelledby="payload-workstation-h"
         onClose={camera.closed}
         onCancel={event => { event.preventDefault(); camera.leave() }}
+        onKeyDown={event => {
+          if (event.key === 'Tab' && camera.isTravelling()) event.preventDefault()
+        }}
       >
-        {camera.open && <SeatedRoom narrow={narrow} readout={readout} catalog={catalog} />}
+        <SeatedRoom narrow={narrow} readout={readout} catalog={catalog} />
         <div className="station-closeup">
           <div className="station-closeup-head">
             <h2 id="payload-workstation-h" className="placard">Payloads workstation</h2>
             <div className="station-closeup-actions">
               <TextureKey {...textures} />
-              <button type="button" className="key" autoFocus onClick={camera.leave}>
+              <button type="button" className="key" data-return-to-room="" onClick={camera.leave}>
                 Return to room
               </button>
             </div>
