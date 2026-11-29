@@ -1,0 +1,19 @@
+.scene [data-camera-depth] {
+  transform-box: border-box;
+  transform-origin: 0 0;
+}
+
+.station-dialog.station-camera[open],
+.station-dialog.station-camera[open]::backdrop {
+  animation: none;
+}
+
+.station-dialog.station-camera::backdrop {
+  background: transparent;
+}
+
+.station-dialog.station-camera[data-camera-travel] {
+  background: transparent;
+  overflow: clip;
+  box-shadow: none;
+}

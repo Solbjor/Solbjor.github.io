@@ -1,7 +1,7 @@
 import { TextureKey } from './Header'
 import { RoomArchitecture, RoomMaterials } from './RoomArchitecture'
-import { at, BANKS, stationTarget, H, PROJECTION_WALL_DROP, SIDE_PROJECTION, STATIONS, W } from './roomLayout'
-import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { at, BANKS, PAYLOAD_STATION, stationTarget, H, PROJECTION_WALL_DROP, SIDE_PROJECTION, STATIONS, W } from './roomLayout'
+import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { profile, projects, type Project } from '../data/content'
 import { currentMission, STATUS_LABEL } from '../lib/missions'
 import { jobPlanets, type TelemetryPlanet } from '../lib/telemetry'
@@ -10,10 +10,16 @@ import { OrbitalTelemetry } from './OrbitalTelemetry'
 import { Payloads } from './Payloads'
 import { ConsoleBank, ProjectionCase } from './RoomHardware'
 import { SeatedRoom, WritingShelf } from './SeatedRoom'
+import { useStationCamera } from './useStationCamera'
 import './apollo.css'
+import './station-camera.css'
 
 // On phones the room is cropped to the front wall so the big screen reads at a usable size.
 const NARROW = '(max-width: 720px)'
+const consoleRows = Array.from(new Set(BANKS.map(bank => bank.scale)), depth => ({
+  depth,
+  banks: BANKS.filter(bank => bank.scale === depth),
+}))
 function subscribeNarrow(cb: () => void) {
   const mq = window.matchMedia(NARROW)
   mq.addEventListener('change', cb)
@@ -36,9 +42,12 @@ export function RoomView({ header, textures, bootCycle }: {
   const [mode, setMode] = useState<'earth' | 'solar'>('solar')
   const [selectedProject, setSelectedProject] = useState(0)
   const [showRoute, setShowRoute] = useState(() => linkedMission() !== null)
-  const [stationOpen, setStationOpen] = useState(false)
-  const workstation = useRef<HTMLDialogElement>(null)
+  const camera = useStationCamera()
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false)
+  const frame = {
+    viewBox: narrow ? '300 40 840 540' : `0 0 ${W} ${H}`,
+    preserveAspectRatio: narrow ? 'xMidYMid slice' : 'xMidYMid meet',
+  }
   const selected = jobPlanets.find((planet) => planet.id === selectedId)!
   const [orbitsPaused, setOrbitsPaused] = useState(false)
   const catalogProps = {
@@ -58,22 +67,18 @@ export function RoomView({ header, textures, bootCycle }: {
     setShowRoute(true)
   }
 
-  const enterPayloads = () => {
-    workstation.current?.showModal()
-    setStationOpen(true)
-  }
-
   return (
     <section id="top" className="flight" data-textures={textures.enabled ? "on" : "off"} aria-labelledby="flight-name">
       <div className="flight-viewport">
       {header}
       <div className="scene-frame">
       <div
+        ref={camera.scene}
         className="scene"
       >
         <svg
-          viewBox={narrow ? '300 40 840 540' : `0 0 ${W} ${H}`}
-          preserveAspectRatio={narrow ? 'xMidYMid slice' : 'none'}
+          {...frame}
+          data-camera-depth={.32}
           className="scene-art"
           role="img"
           aria-label="Mission control room seen from the back row. The front-wall screen shows either a Mercator Earth map or a solar system with Andrew's job planets."
@@ -84,13 +89,13 @@ export function RoomView({ header, textures, bootCycle }: {
             </pattern>
           </defs>
           {/* the room continues past the drawing so it fills any window */}
-          <rect x="-4000" y="-4000" width="9440" height="4000" className="r-ceil" />
-          <rect x="-4000" y="0" width="4000" height="740" className="r-wall" />
-          <rect x="1440" y="0" width="4000" height="740" className="r-wall" />
-          <rect x="-4000" y="736" width="9440" height="4000" className="r-console" />
-          <rect x="-4000" y="726" width="9440" height="12" className="r-desk" />
+          <rect x="-1440" y="-450" width="4320" height="450" className="r-ceil" />
+          <rect x="-1440" width="1440" height="740" className="r-wall" />
+          <rect x="1440" width="1440" height="740" className="r-wall" />
           <RoomMaterials />
           <g id="flight-room-shell"><RoomArchitecture /></g>
+        </svg>
+        <svg {...frame} className="scene-art camera-plane" data-camera-depth={.34} aria-hidden="true">
           <g id="flight-projection-wall" transform={`translate(0 ${PROJECTION_WALL_DROP})`}>
           <g transform={narrow ? 'translate(0 46) scale(1 .69)' : 'translate(72 46) scale(.9 .69)'}>
           <ProjectionCase x={396} y={80} width={648} height={338} />
@@ -122,12 +127,15 @@ export function RoomView({ header, textures, bootCycle }: {
 
           </g>
           </g>
-          {BANKS.map((bank) => (
-            <ConsoleBank bays={bank.bays} key={bank.bays[0]?.label} x={bank.x} y={bank.y} scale={bank.scale} />
-          ))}
-          {/* your flight console */}
-          <polygon points="0,736 1440,736 1440,900 0,900" className="r-console" />
-          <rect x="0" y="726" width="1440" height="12" className="r-desk" />
+        </svg>
+        {consoleRows.map(({ depth, banks }) => (
+          <svg key={depth} {...frame} className="scene-art camera-plane" data-camera-depth={depth} aria-hidden="true">
+            {banks.map(bank => <ConsoleBank key={bank.x} {...bank} />)}
+          </svg>
+        ))}
+        <svg {...frame} className="scene-art camera-plane" aria-hidden="true">
+          <rect x="-1440" y="736" width="4320" height="900" className="r-console" />
+          <rect x="-1440" y="726" width="4320" height="12" className="r-desk" />
         </svg>
 
         {/* stations: real navigation set into the consoles */}
@@ -136,7 +144,7 @@ export function RoomView({ header, textures, bootCycle }: {
             const bounds = stationTarget(station)
             if (station.id === null) return null
             return station.id === 'payloads' ? (
-              <button key={station.id} type="button" className="station-hit" style={bounds} aria-haspopup="dialog" onClick={enterPayloads}>
+              <button key={station.id} type="button" className="station-hit" style={bounds} aria-haspopup="dialog" onClick={event => camera.enter(station, event.currentTarget)}>
                 <span className="sr-only">{station.label}</span>
               </button>
             ) : (
@@ -147,19 +155,19 @@ export function RoomView({ header, textures, bootCycle }: {
           })}
         </nav>
 
-        <div className="telemetry-modes" role="group" aria-label="Main telemetry screen mode">
+        <div className="telemetry-modes" data-camera-chrome="" role="group" aria-label="Main telemetry screen mode">
           <button type="button" className="key key-small" aria-pressed={mode === 'solar'} onClick={() => setMode('solar')}>Solar system</button>
           <button type="button" className="key key-small" aria-pressed={mode === 'earth'} onClick={() => setMode('earth')}>Earth map</button>
         </div>
 
-        <div className="side-screen side-left" style={at(72 + SIDE_PROJECTION.left * .9, SIDE_PROJECTION.y + PROJECTION_WALL_DROP, SIDE_PROJECTION.width * .9, SIDE_PROJECTION.height)}>
+        <div data-camera-depth={.34} className="side-screen side-left" style={at(72 + SIDE_PROJECTION.left * .9, SIDE_PROJECTION.y + PROJECTION_WALL_DROP, SIDE_PROJECTION.width * .9, SIDE_PROJECTION.height)}>
           {readout}
         </div>
-        <div className="side-screen side-right" style={at(72 + SIDE_PROJECTION.right * .9, SIDE_PROJECTION.y + PROJECTION_WALL_DROP, SIDE_PROJECTION.width * .9, SIDE_PROJECTION.height)}>
+        <div data-camera-depth={.34} className="side-screen side-right" style={at(72 + SIDE_PROJECTION.right * .9, SIDE_PROJECTION.y + PROJECTION_WALL_DROP, SIDE_PROJECTION.width * .9, SIDE_PROJECTION.height)}>
           {catalog}
         </div>
 
-        <div className="ident" style={at(0, 746, W)}>
+        <div data-camera-chrome="" className="ident" style={at(0, 746, W)}>
           <div>
             <h1 id="flight-name">{profile.name}</h1>
             <p className="flight-title">
@@ -184,29 +192,30 @@ export function RoomView({ header, textures, bootCycle }: {
         </div>
       </div>
 
-      <button type="button" className="key mobile-payload-station" aria-haspopup="dialog" onClick={enterPayloads}>
+      <button type="button" className="key mobile-payload-station" aria-haspopup="dialog" onClick={event => camera.enter(PAYLOAD_STATION, event.currentTarget)}>
         Open Payloads workstation
       </button>
       </div>
 
       <dialog
-        ref={workstation}
-        className="station-dialog"
+        ref={camera.dialog}
+        className="station-dialog station-camera"
         aria-labelledby="payload-workstation-h"
-        onClose={() => setStationOpen(false)}
+        onClose={camera.closed}
+        onCancel={event => { event.preventDefault(); camera.leave() }}
       >
-        {stationOpen && <SeatedRoom narrow={narrow} readout={readout} catalog={catalog} />}
+        {camera.open && <SeatedRoom narrow={narrow} readout={readout} catalog={catalog} />}
         <div className="station-closeup">
           <div className="station-closeup-head">
             <h2 id="payload-workstation-h" className="placard">Payloads workstation</h2>
             <div className="station-closeup-actions">
               <TextureKey {...textures} />
-              <button type="button" className="key" autoFocus onClick={() => workstation.current?.close()}>
+              <button type="button" className="key" autoFocus onClick={camera.leave}>
                 Return to room
               </button>
             </div>
           </div>
-          {stationOpen && <Payloads workstation />}
+          {camera.open && <Payloads workstation />}
           <WritingShelf />
         </div>
       </dialog>

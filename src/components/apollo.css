@@ -2,6 +2,11 @@
 
 /* Apollo room materials follow the active watch. */
 .scene-frame { overflow: clip; }
+.scene .camera-plane { pointer-events: none; }
+.camera-plane .plot-screen { pointer-events: auto; }
+@media (max-width: 900px) {
+  .scene > .scene-art { grid-area: 1 / 1; }
+}
 .acoustic-ceiling { fill: color-mix(in srgb, var(--enamel-hi) 80%, var(--plate)); }
 .tile-seam { fill: none; stroke: var(--enamel-edge); stroke-width: 1.5; }
 .fixture { fill: var(--enamel-edge); }
@@ -171,27 +176,12 @@ html:has(.station-dialog[open]) { overflow: hidden; }
 }
 [aria-pressed="true"] .power-toggle { transform: rotate(20deg); }
 
-@media (prefers-reduced-motion: no-preference) {
-  .scene { transition: transform 580ms cubic-bezier(.2,.75,.25,1); }
-  .scene-station-open { transform: translate(29%, -18%) scale(3.65); }
-  .station-dialog[open] { animation: enter-console 580ms cubic-bezier(.2,.75,.25,1) both; }
-  .station-dialog[open]::backdrop { animation: enter-backdrop 580ms both; }
-  @keyframes enter-console {
-    0%, 27% { opacity: 0; transform: translateY(6%) scale(.9); }
-    100% { opacity: 1; transform: none; }
-  }
-  @keyframes enter-backdrop {
-    0%, 25% { opacity: 0; }
-    100% { opacity: 1; }
-  }
-}
 @media (max-width: 720px) {
   .mobile-payload-station { display: inline-flex; justify-self: start; }
   .payload-hardware { display: flex; flex-direction: column; gap: 12px; }
   .payload-hardware .payload-keys { order: -1; margin-top: 0; }
   .payload-hardware .instrument-materials { grid-template-columns: minmax(0, 1fr); }
   .payload-hardware .glass-payload { aspect-ratio: 16 / 10; }
-  .scene-station-open { transform: none; }
 }
 
 /* The opening room uses the viewport. The reading sections keep their original measure. */
@@ -337,7 +327,6 @@ html:has(.station-dialog[open]) { overflow: hidden; }
   .flight-viewport .scene { grid-template-rows: minmax(min-content, 1fr) auto; }
   .flight-viewport .scene-art { align-self: center; }
   .stations { display: none; }
-  .scene-station-open { transform: none; }
   .mobile-payload-station {
     display: inline-flex;
     justify-self: start;
