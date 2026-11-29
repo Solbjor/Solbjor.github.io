@@ -308,13 +308,14 @@ html:has(.station-dialog[open]) { overflow: hidden; }
   .flight-viewport .scene-frame {
     container-type: size;
     min-height: 480px;
+    grid-template-rows: minmax(0, 1fr);
   }
   .flight-viewport .scene {
     /* Uniform camera units for the drawing and its percentage-positioned controls.
        The architecture can extend into the crop beyond the interaction plane. */
-    width: min(100cqw, 160cqh);
+    width: min(100cqw, 168cqh);
     aspect-ratio: 1440 / 900;
-    place-self: center;
+    place-self: end center;
     overflow: visible;
   }
   .flight-viewport .scene > .scene-art { overflow: visible; }
