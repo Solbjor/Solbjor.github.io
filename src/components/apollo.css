@@ -1,0 +1,633 @@
+@import './materials.css';
+
+/* Apollo room materials follow the active watch. */
+.scene-frame { overflow: clip; }
+.scene .camera-plane { pointer-events: none; }
+.camera-plane .plot-screen { pointer-events: auto; }
+@media (max-width: 900px) {
+  .scene > .scene-art { grid-area: 1 / 1; }
+}
+.acoustic-ceiling { fill: color-mix(in srgb, var(--enamel-hi) 80%, var(--plate)); }
+.tile-seam { fill: none; stroke: var(--enamel-edge); stroke-width: 1.5; }
+.fixture { fill: var(--enamel-edge); }
+.fluorescent { fill: color-mix(in srgb, var(--phos) 13%, #eee8d8); }
+/* One carpet pigment under all three room lighting conditions. */
+.scene-art {
+  --carpet-base: #cdbda2;
+  --carpet-shadow: #5a5349;
+}
+.floor-back { stop-color: color-mix(in srgb, var(--carpet-base), var(--carpet-shadow) var(--carpet-shade-back)); }
+.floor-near { stop-color: color-mix(in srgb, var(--carpet-base), var(--carpet-shadow) var(--carpet-shade-near)); }
+.carpet-checks { fill: var(--carpet-shadow); opacity: calc(.065 * var(--material-strength, 1)); }
+.carpet-aisle { fill: var(--carpet-shadow); opacity: .18; }
+.wall-seams, .baseboard { fill: none; stroke: var(--enamel-edge); stroke-width: 2; }
+.baseboard { stroke-width: 7; }
+.projection-shadow, .station-shadow { fill: #000; opacity: .28; }
+.projection-frame { fill: var(--enamel-hi); stroke: var(--enamel-edge); stroke-width: 2; }
+.room-workstation {
+  --steel: color-mix(in srgb, var(--enamel-hi) 78%, var(--plate));
+  --steel-dark: color-mix(in srgb, var(--enamel-edge) 67%, var(--room));
+}
+.housing-top, .housing-deck { fill: var(--steel); stroke: var(--enamel-edge); stroke-width: 1.4; }
+.housing-face, .housing-base { fill: var(--enamel-hi); stroke: var(--enamel-edge); stroke-width: 1.5; }
+.housing-side, .housing-lip { fill: var(--steel-dark); stroke: var(--enamel-edge); stroke-width: 1.5; }
+.crt-bezel { fill: var(--room); stroke: var(--steel); stroke-width: 2; }
+.crt-tube { fill: var(--glass); stroke: var(--enamel-edge); stroke-width: 2; }
+.crt-trace { fill: none; stroke: var(--phos-dim); opacity: .7; stroke-width: 1.5; }
+.hardware-key, .hardware-screw { fill: var(--plate); }
+.hardware-seam, .vent-slots, .toggle-stem { fill: none; stroke: var(--steel-dark); stroke-width: 1.7; }
+.toggle-stem { stroke: var(--plate); stroke-width: 2.5; }
+
+.station-hit {
+  position: absolute;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 0 0 1.35cqw;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+.station-name {
+  padding: .23em .85em;
+  border: 1px solid var(--enamel-edge);
+  border-radius: 2px;
+  background: var(--plate);
+  color: var(--plate-ink);
+  font: 750 max(1.02cqw, 12px)/1.2 var(--f-sans);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.station-name-interactive,
+.station-hit:is(:hover, :focus-visible) .station-name {
+  background: var(--phos);
+  color: var(--glass);
+}
+.station-hit:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--phos) 13%, transparent); }
+.station-hit:focus-visible::after { content: ""; position: absolute; inset: 36% 24% 12%; border: 2px solid var(--phos); }
+.mobile-payload-station { display: none; }
+
+.station-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(1060px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--enamel);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+.station-dialog::backdrop { background: rgb(0 0 0 / .72); }
+html:has(.station-dialog[open]) { overflow: hidden; }
+.station-closeup {
+  --rack-edge: color-mix(in srgb, var(--enamel-edge) 78%, var(--plate));
+  padding: clamp(12px, 2.6vw, 30px);
+  border: 4px solid var(--rack-edge);
+  border-radius: 8px;
+  background: linear-gradient(160deg, var(--enamel-hi), var(--enamel) 50%);
+  box-shadow: inset 0 3px 0 var(--enamel-edge), inset 0 -4px 0 var(--room);
+}
+.station-closeup-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.rack-hardware {
+  display: grid;
+  grid-template-columns: 10px 1fr 1fr 10px;
+  align-items: center;
+  gap: clamp(8px, 4vw, 52px);
+  margin-bottom: 18px;
+}
+.rack-screw {
+  height: 10px;
+  border: 1px solid var(--room);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--rack-edge) 43%, var(--room) 44% 56%, var(--rack-edge) 57%);
+}
+.rack-vent {
+  height: 8px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--room) 0 5px, transparent 5px 8px);
+}
+.payload-hardware .instrument-materials {
+  gap: clamp(12px, 2vw, 24px);
+  align-items: stretch;
+  padding: clamp(8px, 2vw, 20px);
+  border: 2px solid var(--rack-edge);
+  background: var(--room);
+  box-shadow: inset 0 2px 8px rgb(0 0 0 / .35);
+}
+.payload-hardware .glass {
+  border: clamp(5px, .9vw, 12px) solid var(--enamel-edge);
+  border-radius: 18px;
+  box-shadow: inset 0 2px 12px rgb(0 0 0 / .35), 0 0 0 2px var(--glass);
+}
+.payload-hardware .payload-img { object-fit: contain; }
+.payload-hardware[data-powered="false"] .glass {
+  background: #111310;
+}
+.payload-hardware[data-powered="false"] .glass::after {
+  background: none;
+}
+.payload-hardware .glass::after {
+  background: repeating-linear-gradient(0deg, var(--scan) 0 1px, transparent 1px 4px);
+}
+.payload-hardware .payload-monitor {
+  min-height: 202px;
+  align-content: center;
+  padding: clamp(12px, 2vw, 24px);
+}
+.payload-register {
+  color: var(--phos);
+  border-bottom: 1px solid var(--orbit);
+  font: 600 .75rem/1.4 var(--f-data);
+  padding-bottom: 8px;
+  width: 100%;
+}
+.payload-hardware .payload-name { font-size: clamp(1.25rem, 2.3vw, 2rem); }
+.payload-hardware .payload-keys {
+  padding: clamp(8px, 1.6vw, 18px);
+  border: 2px solid var(--rack-edge);
+  background: var(--enamel-hi);
+  box-shadow: 0 4px 0 var(--room);
+  margin-top: 12px;
+}
+.payload-hardware .payload-keys .key {
+  min-height: 44px;
+  border: 1px solid var(--enamel-edge);
+  box-shadow: 0 3px 0 var(--room);
+}
+.payload-hardware .payload-keys .key:disabled { opacity: .48; cursor: default; }
+.power-toggle {
+  width: 9px;
+  height: 16px;
+  border-radius: 2px;
+  background: linear-gradient(var(--plate), var(--enamel-edge));
+  box-shadow: 0 0 0 3px var(--room);
+  transform: rotate(-20deg);
+}
+[aria-pressed="true"] .power-toggle { transform: rotate(20deg); }
+
+@media (max-width: 720px) {
+  .mobile-payload-station { display: inline-flex; justify-self: start; }
+  .payload-hardware { display: flex; flex-direction: column; gap: 12px; }
+  .payload-hardware .payload-keys { order: -1; margin-top: 0; }
+  .payload-hardware .instrument-materials { grid-template-columns: minmax(0, 1fr); }
+  .payload-hardware .glass-payload { aspect-ratio: 16 / 10; }
+}
+
+/* The opening room uses the viewport. The reading sections keep their original measure. */
+.room {
+  max-width: none;
+  padding-inline: 0;
+}
+.room > main {
+  padding-block-start: 0;
+}
+.room > main > :not(.flight),
+.room-foot,
+.scene-fallback {
+  width: min(calc(100% - 2 * var(--gutter)), calc(1440px - 2 * var(--gutter)));
+  margin-inline: auto;
+}
+
+.flight-viewport {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 100svh;
+}
+.flight-viewport .room-head {
+  padding-inline: var(--gutter);
+  background: var(--room);
+}
+.scene-frame {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  background: var(--room);
+}
+.flight-viewport .scene {
+  width: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+.station-hit {
+  padding: 0;
+  align-items: start;
+}
+.station-name {
+  position: absolute;
+  top: 76%;
+}
+.station-passive {
+  cursor: default;
+  pointer-events: none;
+}
+.chair-frame, .chair-stitch {
+  fill: none;
+  stroke: var(--enamel-edge);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.chair-seat, .chair-back {
+  fill: color-mix(in srgb, var(--glass) 64%, var(--enamel));
+  stroke: var(--enamel-edge);
+  stroke-width: 2;
+}
+.chair-stitch { stroke-width: 1.3; }
+
+.room-startup { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .room-startup {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    background: #0b0d0a;
+    pointer-events: none;
+    animation: startup-release 2.1s both;
+  }
+  .startup-bezel {
+    position: relative;
+    width: min(72%, 460px);
+    padding: clamp(10px, 2vw, 24px);
+    border-radius: 9px;
+    border: 2px solid #666953;
+    background: #32362b;
+    box-shadow: inset 0 3px 0 #4b503e, 0 8px 0 #171911;
+  }
+  .startup-crt {
+    display: grid;
+    align-content: center;
+    gap: .65em;
+    min-height: clamp(116px, 22vh, 190px);
+    padding: 12%;
+    overflow: hidden;
+    border: 5px solid #1b1e15;
+    border-radius: 14px;
+    background: repeating-linear-gradient(0deg, #12180d 0 1px, transparent 1px 4px), radial-gradient(ellipse, #232b17, #12160d 77%);
+    color: #f9bf71;
+    font: 600 clamp(.66rem, 1.6vw, 1rem)/1.45 var(--f-data);
+    animation: startup-tube 380ms ease-out both;
+  }
+  .startup-crt span { animation: startup-line 1ms 390ms both; }
+  .startup-crt span:nth-child(2) { animation-delay: 740ms; }
+  .startup-crt span:nth-child(3) { animation-delay: 1110ms; }
+  .startup-lamp {
+    position: absolute;
+    right: 8px;
+    bottom: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #f9bf71;
+  }
+  @keyframes startup-release {
+    0%, 72% { opacity: 1; }
+    100% { opacity: 0; visibility: hidden; }
+  }
+  @keyframes startup-tube {
+    0% { transform: scaleY(.02); opacity: 0; }
+    50% { transform: scaleY(.035); opacity: 1; }
+    100% { transform: scaleY(1); opacity: 1; }
+  }
+  @keyframes startup-line { from { opacity: 0; } to { opacity: 1; } }
+}
+
+@media (min-width: 901px) {
+  .flight-viewport .scene-frame {
+    container-type: size;
+    min-height: 480px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .flight-viewport .scene {
+    /* Uniform camera units for the drawing and its percentage-positioned controls.
+       The architecture can extend into the crop beyond the interaction plane. */
+    width: min(100cqw, 168cqh);
+    aspect-ratio: 1440 / 900;
+    place-self: end center;
+    overflow: visible;
+  }
+  .flight-viewport .scene > .scene-art { overflow: visible; }
+  .flight-viewport .ident h1 { font-size: clamp(2.3rem, min(4.4vw, 6.8vh), 5rem); }
+  .flight-viewport .flight-title { font-size: clamp(.85rem, min(1.3vw, 2.4vh), 1.4rem); }
+}
+
+@media (max-width: 900px) {
+  .flight-viewport { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .flight-viewport .scene { grid-template-rows: minmax(min-content, 1fr) auto; }
+  .flight-viewport .scene-art { align-self: center; }
+  .stations { display: none; }
+  .mobile-payload-station {
+    display: inline-flex;
+    justify-self: start;
+    margin: var(--space-3) var(--gutter);
+  }
+}
+
+.telemetry-modes {
+  position: absolute;
+  z-index: 2;
+  top: 8.5%;
+  left: 50%;
+  display: flex;
+  gap: 6px;
+  transform: translateX(-50%);
+  padding: 3px;
+  border: 1px solid var(--enamel-edge);
+  border-radius: 4px;
+  background: var(--enamel);
+}
+.telemetry-modes .key {
+  min-height: 44px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .flight-viewport .scene { grid-template-rows: minmax(min-content, 1fr) auto auto; }
+  .telemetry-modes {
+    position: static;
+    justify-self: center;
+    transform: none;
+    margin: 0 0 var(--space-2);
+  }
+  .telemetry-modes .key { min-height: 44px; }
+}
+
+.scene-art {
+  --gasket: #21221e;
+  --bezel-edge: #99998b;
+  --bezel-shadow: #575a52;
+  --scope-center: #456575;
+  --scope-edge: #14252b;
+  --scope-mid: #2e4a59;
+  --scope-trace: #afcdda;
+  --switch-amber: #deb66e;
+  --switch-blue: #93adba;
+  --key-bed: #55564e;
+  --meter-paper: #c9c7b2;
+  --vinyl: #696e67;
+}
+
+.instrument-materials {
+  --hood: color-mix(in srgb, var(--enamel-edge) 65%, #82947e);
+  --panel-hi: color-mix(in srgb, var(--enamel-hi) 50%, #d3d1bb);
+  --panel-lo: color-mix(in srgb, var(--enamel) 58%, #b4b29f);
+  --keycap: color-mix(in srgb, var(--enamel-edge) 35%, #dfdecf);
+}
+
+.scene-art {
+  --wall-body: color-mix(in srgb, var(--enamel-hi) 79%, #c2b9a1);
+  --dado: color-mix(in srgb, var(--wall-body) 65%, #706251);
+  --tile-light: color-mix(in srgb, var(--wall-body) 94%, #efe9d5);
+  --wall-light: color-mix(in srgb, var(--wall-body) 84%, #efe9d5);
+  --wall-foot: color-mix(in srgb, var(--wall-body) 76%, #242720);
+  --trim-shadow: color-mix(in srgb, var(--enamel-edge) 55%, #20251f);
+}
+
+
+
+/* Shared finishes for the seated cabinet, instrument face and work surface. */
+.station-dialog {
+  --console-case: color-mix(in srgb, #556657 79%, var(--enamel));
+  --console-edge: color-mix(in srgb, #a9b4a0 77%, var(--enamel-edge));
+  --console-worktop: color-mix(in srgb, #d5d1ba 85%, var(--enamel-hi));
+  --cabinet-light: color-mix(in srgb, #dad9c5 87%, var(--enamel-hi));
+  --cabinet-face: color-mix(in srgb, #c1c6b3 80%, var(--enamel-hi));
+  --cabinet-shadow: color-mix(in srgb, #a4ad9a 73%, var(--enamel));
+  --crt-edge: #101a1b;
+  --crt-center: color-mix(in srgb, #27383a 94%, var(--phos));
+  --crt-text: #ebf2ed;
+}
+.station-closeup {
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(var(--console-edge), var(--console-case) 8px);
+  box-shadow: inset 0 -5px 0 #354438;
+}
+.station-closeup .rack-hardware {
+  margin: 0;
+  padding: 13px 3% 5px;
+}
+.station-closeup-head {
+  margin: 0;
+  padding: 6px 3% 10px;
+}
+.station-closeup-head .placard { background: #d4d2bd; color: #20251f; }
+.station-closeup-head .key { min-height: 44px; }
+.payload-hardware {
+  position: relative;
+  isolation: isolate;
+  --key-face: #c5c8b7;
+  --key-ink: #20271f;
+}
+.payload-cabinet-art {
+  pointer-events: none;
+}
+.payload-hardware > .payload-cabinet-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.payload-hardware .glass {
+  border: 0;
+  border-radius: 5% / 8%;
+  background: radial-gradient(ellipse at 47% 42%, var(--crt-center), var(--crt-edge) 88%);
+  color: var(--crt-text);
+  isolation: isolate;
+}
+/* Mild curved-glass reflections sit over both picture and text. */
+.payload-hardware .glass::after {
+  z-index: 2;
+  background:
+    radial-gradient(ellipse 75% 18% at 54% -4%, #ecf6ea2e, transparent 88%),
+    repeating-linear-gradient(to bottom, transparent 0 3px, rgb(0 0 0 / .07) 3px 4px);
+  box-shadow: inset 0 2px 14px rgb(0 0 0 / .5), inset 0 0 1px 1px #b2c6bf42;
+}
+.payload-hardware[data-powered="false"] .glass::after {
+  background: radial-gradient(ellipse 75% 18% at 54% -4%, #ecf6ea19, transparent 88%);
+}
+.payload-hardware .payload-img {
+  display: block;
+  object-fit: contain;
+}
+.payload-hardware .no-downlink-sub { color: #c2d4cb; }
+.payload-hardware .payload-desc, .payload-hardware .payload-award { color: #d5e3da; }
+.payload-hardware .payload-register { display: none; }
+.payload-hardware .payload-monitor {
+  padding: clamp(12px, 1.65vw, 27px);
+  min-height: 0;
+  grid-template-columns: minmax(0,1fr);
+  align-content: safe center;
+  gap: clamp(5px, .65vh, 9px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: #758b80 transparent;
+}
+.payload-hardware .payload-monitor:focus-visible { outline-offset: -4px; }
+.payload-hardware .payload-name { font-size: clamp(1.05rem,1.6vw,1.45rem); }
+.payload-hardware .tags { gap: .5em; }
+.payload-hardware .tags li { color: #c1d2c9; border: 0; padding: 0; }
+.payload-hardware .payload-monitor .key-lit {
+  background: transparent; color: #f3d699; padding: 2px 0;
+  text-decoration: underline; border: 0; box-shadow: none;
+}
+.payload-hardware .payload-monitor .key-lit:focus-visible { outline-offset: 0; }
+.payload-hardware .channel { background: #111c1c; color: #f6ddb2; }
+.payload-hardware .channel-keys, .payload-hardware .transport {
+  padding: 4px;
+  background: #474e45;
+  gap: 4px;
+  border: 1px solid #72796e;
+  box-shadow: inset 1px 2px 4px #20271e, 1px 1px 0 #edebdb;
+}
+.payload-hardware .channel-keys { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.payload-hardware .transport { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.payload-hardware .payload-keys .key {
+  min-width: 0; padding: 4px; border: 1px solid #51574c; border-radius: 2px;
+  background: linear-gradient(#d7d9cc,var(--key-face) 40%,#a7ae9e);
+  color: var(--key-ink);
+  border-bottom: 4px solid #788071;
+  box-shadow: inset 1px 1px 0 #ebeddf, inset -1px -1px 0 #939b8d, 0 2px 2px #252a23;
+}
+.payload-hardware .payload-keys .key[aria-pressed=true] {
+  background: radial-gradient(ellipse,#ffdfa1,#e0b26d);
+  border-bottom-color: #96753e;
+  box-shadow: inset 0 0 4px #a4804e;
+}
+.payload-hardware .payload-keys .key:enabled:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+  box-shadow: inset 0 1px 3px #55584c;
+}
+.payload-hardware .channel-keys .key {
+  font-family: var(--f-sans);
+  font-size: clamp(.65rem, .79vw, .74rem);
+  font-variation-settings: "wdth" 86;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 901px) {
+  .payload-hardware { aspect-ratio: 1200 / 490; }
+  .payload-hardware .payload-bay, .payload-hardware .payload-keys { display: contents; }
+  .payload-hardware .payload-bay > *, .payload-hardware .payload-keys > * {
+    position: absolute;
+    left: var(--mount-x); top: var(--mount-y);
+    width: var(--mount-w); height: var(--mount-h);
+  }
+  .payload-hardware .glass-payload { aspect-ratio: auto; }
+}
+@media (max-width: 900px) {
+  .station-closeup-head { gap: 6px; }
+  .payload-hardware { display: flex; flex-direction: column; gap: 12px; padding: 12px; background: #aab2a1; border-bottom: 4px solid var(--console-case); }
+  .payload-hardware > .payload-cabinet-art { display: none; }
+  .payload-hardware .payload-bay { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .payload-hardware .payload-bay .glass { border: 8px solid #363c34; }
+  .payload-hardware .payload-keys { order: 0; background: #c2c4b2; margin: 0; padding: 10px; }
+  .payload-hardware .channel-keys { flex: 1 1 170px; }
+}
+
+/* A dedicated seat fills the viewport. The dialog supplies keyboard focus
+   management; the distant room and the working surface share its composition. */
+.station-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: 100%; max-width: none;
+  height: 100dvh; max-height: none;
+  margin: 0; border-radius: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--enamel-edge) var(--enamel);
+  background: var(--wall-body, var(--enamel));
+  animation: none;
+}
+.seated-sightline {
+  position: relative;
+  flex: 1 0 23vh;
+  overflow: hidden;
+  pointer-events: none;
+}
+.seated-sightline .scene-art { position: absolute; height: 100%; aspect-ratio: auto; }
+.side-screen .orbit-controls {
+  display: flex;
+  gap: 5px;
+}
+.side-screen .orbit-controls button {
+  width: auto;
+  min-width: 0;
+  padding-inline: .2em;
+  font-size: .92em;
+  white-space: nowrap;
+}
+.scene > .side-right .mission-list {
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.scene > .side-right .mission-list > [role="group"]:nth-child(2) {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--enamel-edge) transparent;
+  align-self: start;
+  max-height: 100%;
+}
+.scene > .side-right .mission-list button { min-height: 24px; }
+.scene > .side-right .mission-list button:focus-visible { outline-offset: -2px; }
+.seated-sightline .seated-readout {
+  --side-screen-type: .75rem;
+  display: block;
+  position: static;
+}
+.station-closeup { position: relative; flex: none; border-radius: 0; }
+.station-closeup .rack-hardware { display: none; }
+.station-closeup-head { padding-block: 5px 4px; }
+.writing-shelf { display: block; width: 100%; height: clamp(78px, 11vh, 132px); }
+@media (min-width: 901px) {
+  .station-closeup { overflow: clip; }
+  .payload-hardware {
+    width: 88%;
+    margin-inline: auto;
+    height: clamp(390px, 51vh, 620px);
+    aspect-ratio: auto;
+  }
+  .payload-hardware > .payload-cabinet-art { overflow: visible; }
+}
+@media (max-width: 900px) {
+  .seated-sightline { flex: 0 0 24vh; min-height: 130px; }
+  .writing-shelf { height: 76px; }
+}
+
+@media (max-width: 900px) {
+  .seated-sightline .scene-art {
+    width: max(100%, 690px, 92vh);
+    max-width: none;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+.station-closeup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.texture-key { min-inline-size: 8.7rem; }
+
+@media (max-width: 560px) {
+  .station-closeup-head { align-items: flex-start; }
+  .station-closeup-actions { gap: 4px; }
+  .station-closeup-actions .key { padding-inline: 8px; min-inline-size: auto; }
+}

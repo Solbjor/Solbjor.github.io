@@ -75,7 +75,8 @@ main {
   color: var(--text);
   border: 1px solid var(--enamel-edge);
   border-radius: 4px;
-  box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 18%, transparent),
+    0 3px 0 color-mix(in srgb, var(--enamel-edge) 72%, black), 0 4px 4px rgba(0, 0, 0, 0.35);
   font: 650 0.78rem/1.1 var(--f-sans);
   font-stretch: 112%;
   letter-spacing: 0.1em;
@@ -149,16 +150,17 @@ main {
 /* ---------- Header ---------- */
 .room-head {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-5);
   padding-block: var(--space-4);
   border-bottom: var(--bezel) solid var(--enamel-edge);
 }
-.head-nav ul {
+.head-controls {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  align-items: center;
+  justify-content: flex-end;
   gap: var(--space-2);
 }
 .watch-switch {
@@ -279,12 +281,6 @@ main {
 .r-front {
   fill: color-mix(in srgb, var(--enamel) 75%, var(--room));
 }
-.r-floor {
-  fill: color-mix(in srgb, var(--room) 80%, var(--enamel));
-}
-.r-lights rect {
-  fill: color-mix(in srgb, var(--plate) 55%, var(--room));
-}
 .r-desk {
   fill: var(--enamel-hi);
   stroke: var(--enamel-edge);
@@ -295,47 +291,110 @@ main {
   stroke: color-mix(in srgb, var(--enamel-edge) 60%, #000);
   stroke-width: 4;
 }
-.r-glass-sm {
-  fill: var(--glass);
-}
 .r-console {
   fill: var(--plate);
 }
 
-.orbits circle {
+.orbits ellipse {
   fill: none;
   stroke: var(--orbit);
-  stroke-width: 1;
+  stroke-width: 1.5;
+}
+.orbits .orbit-selected {
+  stroke: var(--phos-dim);
 }
 .sol {
-  fill: var(--phos);
+  fill: #ffb24a;
+  stroke: #a85b1f;
+  stroke-width: 1.5;
 }
-.trajectory {
+.sol-halo {
   fill: none;
-  stroke: var(--phos);
-  stroke-width: 1.8;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
+  stroke: #c67c2b;
+  stroke-width: 1.5;
 }
-.plot-label {
-  font: 500 16px var(--f-data);
-  letter-spacing: 0.04em;
+.telemetry-label,
+.telemetry-key {
+  fill: var(--phos);
+  font: 600 19px var(--f-data);
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--glass);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.telemetry-key {
   fill: var(--phos-dim);
-}
-.sol-label {
-  fill: var(--glass);
-  font-weight: 700;
-}
-.plot-label-now {
-  font-size: 20px;
-  font-weight: 700;
-  fill: var(--signal);
+  font-size: 13px;
 }
 .plot-hit {
   cursor: pointer;
 }
-.plot-hit:hover .planet > circle {
-  filter: brightness(1.25);
+.plot-hit:hover .planet-disc {
+  filter: brightness(1.4);
+}
+.side-right {
+  overflow-y: auto;
+}
+.orbit-controls {
+  border-top: 1px solid var(--orbit);
+  margin-top: 4px;
+}
+.orbits .earth-orbit,
+.moon-orbit {
+  fill: none;
+  stroke: var(--phos-dim);
+  stroke-width: 1.4;
+}
+.earth-disc { fill: #4988b4; }
+.earth-continents { fill: #9fc590; }
+.moon-disc {
+  fill: #d4d9e0;
+  stroke: #606977;
+  stroke-width: 1;
+}
+.earth-name {
+  fill: var(--text);
+  font: 600 13px var(--f-data);
+  paint-order: stroke;
+  stroke: var(--glass);
+  stroke-width: 5px;
+}
+.flight-legs { pointer-events: none; }
+.flight-legs path { fill: none; stroke-width: 2.5; }
+.flight-leg-outbound { stroke: var(--outbound-route); }
+.flight-leg-return { stroke: var(--signal); stroke-dasharray: 7 4; }
+.outbound-arrow { fill: var(--outbound-route); }
+.return-arrow { fill: var(--signal); }
+.map-water { fill: color-mix(in srgb, var(--glass) 91%, var(--phos)); }
+.map-land { fill: color-mix(in srgb, var(--phos) 70%, var(--glass)); }
+.map-grid { stroke: color-mix(in srgb, var(--glass) 70%, var(--phos)); }
+.map-grid .map-equator { stroke-dasharray: 4 3; }
+.map-border { fill: none; stroke: var(--phos-dim); }
+.map-clock {
+  fill: var(--phos);
+  font-size: 20px;
+}
+.map-marker { cursor: pointer; }
+.map-marker-dot {
+  fill: var(--glass);
+  stroke: var(--phos);
+  stroke-width: 2;
+}
+.map-marker text {
+  fill: var(--phos);
+  font: 700 11px var(--f-data);
+  pointer-events: none;
+}
+.map-marker:is(:hover, .map-marker-selected) .map-marker-dot {
+  fill: var(--signal);
+  stroke: var(--signal-ink);
+}
+.map-marker:is(:hover, .map-marker-selected) text { fill: var(--signal-ink); }
+.project-map-summary { margin-top: var(--space-2); }
+.project-map-note {
+  margin-top: var(--space-2);
+  color: var(--muted);
 }
 .ink-line {
   fill: none;
@@ -356,52 +415,33 @@ main {
   stroke-width: 2.5;
 }
 
-/* stations set into the consoles */
-.station {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  min-height: 2.6cqw;
-  background: var(--plate);
-  color: var(--plate-ink);
-  border-radius: 0.25cqw;
-  font: 700 max(1.05cqw, 11px)/1 var(--f-sans);
-  font-stretch: 125%;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  text-decoration: none;
-  box-shadow: 0 0.2cqw 0.5cqw -0.1cqw rgba(0, 0, 0, 0.5);
-  transition:
-    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 160ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.station:hover {
-  background: var(--phos);
-  color: var(--glass);
-}
-.station-lit {
-  background: var(--signal);
-  color: var(--signal-ink);
-}
-
 /* side screens */
 .side-screen {
+  --side-screen-type: clamp(.75rem, min(.82cqw, 1.48svh), .875rem);
   position: absolute;
-  padding: 1cqw 1.05cqw;
+  padding: .52em .9em;
   color: var(--text);
-  overflow: hidden;
-  font-size: max(0.86cqw, 12px);
-  line-height: 1.35;
+  overflow: auto;
+  scrollbar-width: thin;
+  font-size: var(--side-screen-type);
+  line-height: 1.25;
 }
-.side-screen .status {
-  font-size: max(0.72cqw, 11px);
+.side-screen .status,
+.side-screen .mission-list-head {
+  font-size: max(.6875rem, .86em);
 }
 .side-screen .readout-role {
-  margin-top: 0.7cqw;
-  font: 750 max(1.2cqw, 15px)/1.15 var(--f-sans);
+  margin-top: .42em;
+  font: 750 1.3em/1.15 var(--f-sans);
   font-stretch: 108%;
+  overflow-wrap: anywhere;
   color: var(--phos);
 }
+.side-screen .readout-window,
+.side-screen .readout-site { font-stretch: 87.5%; }
+.side-screen .readout-window { margin-top: .42em; }
+.side-screen .readout-site { margin-top: .18em; }
+.side-screen .readout-link { margin-top: .62em; }
 .readout-org {
   margin-top: 0.25cqw;
   font-weight: 600;
@@ -437,8 +477,11 @@ main {
   text-transform: uppercase;
   color: var(--phos-dim);
 }
+.side-screen .mission-list {
+  grid-template-columns: minmax(0, 1fr);
+}
 .side-screen .mission-list-head {
-  font-size: max(0.72cqw, 11px);
+  margin-bottom: .28em;
 }
 .mission-list button {
   display: flex;
@@ -453,6 +496,18 @@ main {
   font: 500 1em/1.2 var(--f-sans);
   text-align: left;
   cursor: pointer;
+}
+.side-screen .mission-list button {
+  gap: .36em;
+  padding: .12em .3em;
+  line-height: 1.15;
+}
+@media (max-height: 780px) {
+  .scene > .side-screen { padding: .35em .6em; }
+  .scene > .side-screen .readout-role { font-size: 1.22em; }
+  .scene > .side-screen .readout-org { font-stretch: 90%; }
+  .scene > .side-screen .mission-list button { padding-block: .06em; line-height: 1.1; }
+  .scene > .side-screen .orbit-controls { margin-top: 2px; }
 }
 .mission-list button:hover {
   background: color-mix(in srgb, var(--phos) 14%, transparent);
@@ -907,56 +962,11 @@ main {
 .lamp-alert {
   fill: var(--signal);
 }
-.r-trace {
-  fill: var(--phos-dim);
-}
 .plot-screen {
   overflow: hidden;
 }
-.is-zoomed .plot-label:not(.plot-label-selected) {
-  display: none;
-}
-.is-zoomed .plot-label-selected {
-  font-size: 9px;
-}
-.plot-zoom {
-  transform-origin: 0 0;
-}
-.zoom-out {
-  position: absolute;
-  min-height: 2.2cqw;
-  padding: 0.4cqw 0.8cqw;
-  background: var(--glass);
-  color: var(--phos);
-  border: 1px solid var(--phos-dim);
-  border-radius: 3px;
-  font: 650 max(0.78cqw, 11px)/1 var(--f-sans);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.zoom-out:hover {
-  background: var(--phos);
-  color: var(--glass);
-}
-.fallback-zoom-out {
-  margin-top: var(--space-3);
-}
-.zoom-out-short {
-  display: none;
-}
-
-/* ---------- Motion: the screens warm up, the trajectory plots in, the beacon blinks, planets zoom ---------- */
+/* ---------- Screen warm-up and beacon ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .trajectory {
-    animation: plot 1.8s cubic-bezier(0.16, 1, 0.3, 1) 560ms both;
-  }
-  @keyframes plot {
-    from {
-      stroke-dashoffset: 1;
-    }
-  }
-  /* CRT warm-up, once, before the trajectory plots */
   .r-glass,
   .side-screen,
   .plot-screen {
@@ -973,9 +983,6 @@ main {
     60% {
       opacity: 0.7;
     }
-  }
-  .plot-zoom {
-    transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .beacon {
     animation: beacon 1.6s steps(2, jump-none) infinite;
@@ -999,8 +1006,7 @@ main {
   }
 }
 @media (max-width: 1180px) {
-  .side-screen,
-  .zoom-out {
+  .side-screen {
     display: none;
   }
   .scene-fallback {
@@ -1050,35 +1056,10 @@ main {
   .stations {
     display: none;
   }
-  .plot-label:not(.plot-label-now):not(.sol-label) {
-    display: none;
+  .telemetry-label {
+    font-size: 27px;
   }
-  .plot-label-now {
-    font-size: 34px;
-  }
-  /* zoomed on a phone: keep the selected planet named, at a readable size */
-  .plot-screen .is-zoomed .plot-label.plot-label-selected {
-    display: inline;
-    font-size: 10px;
-  }
-  .scene .zoom-out {
-    display: block;
-    left: auto !important;
-    right: 13cqw;
-    top: 33cqw !important;
-    width: auto !important;
-    min-height: 36px;
-    padding-inline: 12px;
-  }
-  .fallback-zoom-out {
-    display: none;
-  }
-  .zoom-out-long {
-    display: none;
-  }
-  .zoom-out-short {
-    display: inline;
-  }
+  .earth-name, .telemetry-key { font-size: 22px; }
   .scene-fallback {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1097,16 +1078,6 @@ main {
   .glass-form {
     padding: var(--space-4);
   }
-  .head-nav ul {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-inline: calc(var(--gutter) * -1);
-    padding-inline: var(--gutter);
-  }
-  .head-nav .key {
-    flex: none;
-  }
   .room-head {
     gap: var(--space-3);
     padding-block: var(--space-3);
@@ -1118,6 +1089,9 @@ main {
 @media (max-width: 560px) {
   .room-head {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .head-controls {
+    justify-content: flex-start;
   }
   .watch-switch {
     justify-content: space-between;

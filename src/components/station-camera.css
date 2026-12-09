@@ -1,0 +1,41 @@
+.scene [data-camera-depth] {
+  transform-box: border-box;
+  transform-origin: 0 0;
+}
+
+.camera-floor-extension {
+  fill: color-mix(in srgb, var(--carpet-base), var(--carpet-shadow) var(--carpet-shade-near));
+}
+
+.flight:not(:has(.station-dialog[data-camera-travel])) .camera-floor-pile {
+  display: none;
+}
+
+.station-dialog.station-camera[open],
+.station-dialog.station-camera[open]::backdrop {
+  animation: none;
+}
+
+.station-dialog.station-camera::backdrop {
+  background: transparent;
+}
+
+.station-dialog.station-camera[data-camera-travel] {
+  background: transparent;
+  overflow: clip;
+  box-shadow: none;
+}
+
+.station-dialog.station-camera[data-camera-travel] .station-closeup {
+  will-change: transform;
+}
+
+.flight:has(.station-dialog[data-camera-travel]) .scene-frame {
+  overflow: visible;
+  clip-path: inset(-100px 0 0);
+}
+
+.flight:has(.station-dialog[data-camera-travel]) .room-head {
+  position: relative;
+  z-index: 1;
+}

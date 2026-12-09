@@ -1,30 +1,25 @@
-import { useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { profile } from '../data/content'
-import { currentMission, missions, SOL, STATUS_LABEL, trajectoryPath, type Mission } from '../lib/missions'
-import { PlanetMark } from './Planet'
-
-// The scene is drawn on a 1440 x 900 canvas; HTML overlays use the same coordinates.
-const W = 1440
-const H = 900
-const at = (x: number, y: number, w?: number, h?: number): CSSProperties => ({
-  left: `${(x / W) * 100}%`,
-  top: `${(y / H) * 100}%`,
-  ...(w !== undefined && { width: `${(w / W) * 100}%` }),
-  ...(h !== undefined && { height: `${(h / H) * 100}%` }),
-})
-
-const STATIONS = [
-  { id: 'missions', label: 'Missions', x: 470, y: 488, w: 160 },
-  { id: 'payloads', label: 'Payloads', x: 720, y: 488, w: 160 },
-  { id: 'systems', label: 'Systems', x: 970, y: 488, w: 160 },
-  { id: 'training', label: 'Training', x: 400, y: 606, w: 200 },
-  { id: 'comms', label: 'Comms', x: 1040, y: 606, w: 200, lit: true },
-]
-
-const ORBITS = missions.map((m) => Math.hypot(m.x - SOL.x, m.y - SOL.y))
+import { TextureKey } from './Header'
+import { RoomArchitecture, RoomMaterials } from './RoomArchitecture'
+import { at, BANKS, PAYLOAD_STATION, stationTarget, H, PROJECTION_WALL_DROP, SIDE_PROJECTION, STATIONS, W } from './roomLayout'
+import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { profile, projects, type Project } from '../data/content'
+import { currentMission, STATUS_LABEL } from '../lib/missions'
+import { jobPlanets, type TelemetryPlanet } from '../lib/telemetry'
+import { EarthMap } from './EarthMap'
+import { OrbitalTelemetry } from './OrbitalTelemetry'
+import { Payloads } from './Payloads'
+import { ConsoleBank, ProjectionCase } from './RoomHardware'
+import { SeatedRoom, WritingShelf } from './SeatedRoom'
+import { useStationCamera } from './useStationCamera'
+import './apollo.css'
+import './station-camera.css'
 
 // On phones the room is cropped to the front wall so the big screen reads at a usable size.
 const NARROW = '(max-width: 720px)'
+const consoleRows = Array.from(new Set(BANKS.map(bank => bank.scale)), depth => ({
+  depth,
+  banks: BANKS.filter(bank => bank.scale === depth),
+}))
 function subscribeNarrow(cb: () => void) {
   const mq = window.matchMedia(NARROW)
   mq.addEventListener('change', cb)
@@ -32,41 +27,61 @@ function subscribeNarrow(cb: () => void) {
 }
 const isNarrow = () => window.matchMedia(NARROW).matches
 
-// Zooming the front screen onto one planet: scale around the planet, clamped to the plot.
-const PLOT_W = 960
-const PLOT_H = 495
-function zoomTransform(m: Mission, ZOOM: number, centerY = 0.5) {
-  const tx = Math.min(0, Math.max(PLOT_W - PLOT_W * ZOOM, PLOT_W / 2 - m.x * ZOOM))
-  const ty = Math.min(0, Math.max(PLOT_H - PLOT_H * ZOOM, PLOT_H * centerY - m.y * ZOOM))
-  return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${ZOOM})`
-}
-
-// Deep link: ?mission=<id> opens the front screen zoomed on that mission.
+// Deep link: ?mission=<id> opens the solar screen with that mission route.
 function linkedMission(): string | null {
   const id = new URLSearchParams(window.location.search).get('mission')
-  return id && missions.some((m) => m.id === id) ? id : null
+  return id && jobPlanets.some((planet) => planet.id === id) ? id : null
 }
 
-export function RoomView() {
+export function RoomView({ header, textures, bootCycle }: {
+  header: ReactNode
+  textures: { enabled: boolean; onToggle: () => void }
+  bootCycle: number
+}) {
   const [selectedId, setSelectedId] = useState(() => linkedMission() ?? currentMission.id)
-  const [zoomed, setZoomed] = useState(() => linkedMission() !== null)
+  const [mode, setMode] = useState<'earth' | 'solar'>('solar')
+  const [selectedProject, setSelectedProject] = useState(0)
+  const [showRoute, setShowRoute] = useState(() => linkedMission() !== null)
+  const camera = useStationCamera()
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false)
-  const selected = missions.find((m) => m.id === selectedId) ?? currentMission
+  const frame = {
+    viewBox: narrow ? '300 40 840 540' : `0 0 ${W} ${H}`,
+    preserveAspectRatio: narrow ? 'xMidYMid slice' : 'xMidYMid meet',
+  }
+  const selected = jobPlanets.find((planet) => planet.id === selectedId)!
+  const [orbitsPaused, setOrbitsPaused] = useState(false)
+  const catalogProps = {
+    selectedId, onSelect: select, orbitsPaused, setOrbitsPaused,
+    clearRoute: mode === 'solar' && showRoute ? () => setShowRoute(false) : undefined,
+  }
+  const readout = mode === 'earth'
+    ? <ProjectReadout project={projects[selectedProject]!} />
+    : <Readout planet={selected} />
+  const catalog = mode === 'earth'
+    ? <ProjectCatalog selected={selectedProject} onSelect={setSelectedProject} />
+    : <PlanetCatalog {...catalogProps} />
 
-  const select = (id: string) => {
+  function select(id: string) {
     setSelectedId(id)
-    setZoomed(true)
+    setMode('solar')
+    setShowRoute(true)
   }
 
   return (
-    <section id="top" className="flight" aria-labelledby="flight-name">
+    <section id="top" className="flight" data-textures={textures.enabled ? "on" : "off"} aria-labelledby="flight-name">
+      <div className="flight-viewport">
+      {header}
       <div className="scene-frame">
-      <div className="scene">
+      <div
+        ref={camera.scene}
+        className="scene"
+      >
         <svg
-          viewBox={narrow ? '300 40 840 540' : `0 0 ${W} ${H}`}
+          {...frame}
+          data-camera-depth={.32}
           className="scene-art"
           role="img"
-          aria-label="Mission control room seen from the back row. The front-wall screen plots Andrew's career trajectory, landed at his current mission."
+          aria-label="Mission control room seen from the back row. The front-wall screen shows either a Mercator Earth map or a solar system with Andrew's job planets."
         >
           <defs>
             <pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse">
@@ -74,126 +89,88 @@ export function RoomView() {
             </pattern>
           </defs>
           {/* the room continues past the drawing so it fills any window */}
-          <rect x="-4000" y="-4000" width="9440" height="4000" className="r-ceil" />
-          <rect x="-4000" y="0" width="4000" height="740" className="r-wall" />
-          <rect x="1440" y="0" width="4000" height="740" className="r-wall" />
-          <rect x="-4000" y="736" width="9440" height="4000" className="r-console" />
-          <rect x="-4000" y="726" width="9440" height="12" className="r-desk" />
-          {/* room shell, one-point perspective */}
-          <polygon points="0,0 1440,0 1300,56 140,56" className="r-ceil" />
-          <polygon points="0,0 140,56 140,470 0,900" className="r-wall" />
-          <polygon points="1440,0 1300,56 1300,470 1440,900" className="r-wall" />
-          <polygon points="140,470 1300,470 1440,900 0,900" className="r-floor" />
-          <rect x="140" y="56" width="1160" height="414" className="r-front" />
-          <g className="r-lights">
-            {[300, 560, 880, 1140].map((x) => (
-              <rect key={x} x={x - 50} y="20" width="100" height="10" rx="2" />
-            ))}
-          </g>
-
-          {/* main screen: the trajectory */}
-          <rect x="396" y="80" width="648" height="338" rx="8" className="r-glass" />
-          <svg x="400" y="84" width="640" height="330" viewBox={`0 0 ${PLOT_W} ${PLOT_H}`} className="plot-screen">
-            <clipPath id="screen-clip">
-              <rect width={PLOT_W} height={PLOT_H} />
-            </clipPath>
-            <g clipPath="url(#screen-clip)">
-            <g className={`plot-zoom${zoomed ? ' is-zoomed' : ''}`} style={{ transform: zoomed ? zoomTransform(selected, narrow ? 4.2 : 2.4, narrow ? 0.46 : 0.5) : 'none' }}>
-            <g className="orbits">
-              {ORBITS.map((r, i) => (
-                <circle key={i} cx={SOL.x} cy={SOL.y} r={r} />
-              ))}
-            </g>
-            <circle cx={SOL.x} cy={SOL.y} r={56} className="sol" />
-            <text x={58} y={SOL.y + 5} className="plot-label sol-label">SOL</text>
-            <path d={trajectoryPath(missions)} className="trajectory" pathLength={1} />
-            {missions.map((m, i) => (
-              // Pointer shortcut only: the mission list on the side screen is the keyboard/AT control.
-              <g key={m.id} className="plot-hit" onClick={() => select(m.id)}>
-                <PlanetMark m={m} selected={m.id === selected.id} />
-                <text
-                  x={m.status === 'landed' ? m.x + m.r + 24 : m.x}
-                  y={m.status === 'landed' ? m.y + m.r + 58 : i % 2 === 1 || missions[i + 1]?.status === 'landed' ? m.y - m.r - 22 : m.y + m.r + 20}
-                  textAnchor={m.status === 'landed' ? 'end' : 'middle'}
-                  className={`plot-label${m.status === 'landed' ? ' plot-label-now' : ''}${m.id === selected.id ? ' plot-label-selected' : ''}`}
-                >
-                  {m.status === 'landed' ? `NOW · ${m.callsign.toUpperCase()}` : `${m.callsign.split(' ')[0]!.toUpperCase()} '${m.start.slice(-2)}`}
-                </text>
-              </g>
-            ))}
-            </g>
-            </g>
+          <rect x="-1440" y="-450" width="4320" height="450" className="r-ceil" />
+          <rect x="-1440" width="1440" height="740" className="r-wall" />
+          <rect x="1440" width="1440" height="740" className="r-wall" />
+          <rect x="-1440" y="735" width="4320" height="600" className="camera-floor-extension" />
+          <rect x="-240" y="736" width="1920" height="300" fill="url(#material-carpet-band-39)"
+            className="camera-floor-pile material-overlay material-carpet" />
+          <RoomMaterials />
+          <g id="flight-room-shell"><RoomArchitecture /></g>
+        </svg>
+        <svg {...frame} className="scene-art camera-plane" data-camera-depth={.34} aria-hidden="true">
+          <g id="flight-projection-wall" transform={`translate(0 ${PROJECTION_WALL_DROP})`}>
+          <g transform={narrow ? 'translate(0 46) scale(1 .69)' : 'translate(72 46) scale(.9 .69)'}>
+          <ProjectionCase x={396} y={80} width={648} height={338} />
+          <svg x="400" y="84" width="640" height="330" viewBox="0 0 960 495" className="plot-screen">
+            {mode === 'earth'
+              ? <EarthMap selectedProject={selectedProject} onSelect={setSelectedProject} />
+              : <OrbitalTelemetry selected={selected} showRoute={showRoute} paused={orbitsPaused} isTravelling={camera.isTravelling} onSelect={select} />}
           </svg>
           <rect x="400" y="84" width="640" height="330" fill="url(#scan)" className="r-scanlines" />
 
-          {/* side screens (contents are HTML overlays) */}
-          <rect x="166" y="100" width="210" height="270" rx="6" className="r-glass" />
-          <rect x="1064" y="100" width="210" height="270" rx="6" className="r-glass" />
-          <rect x="168" y="102" width="206" height="266" fill="url(#scan)" className="r-scanlines" />
-          <rect x="1066" y="102" width="206" height="266" fill="url(#scan)" className="r-scanlines" />
+          </g>
+          <g transform={narrow ? undefined : "translate(72 0) scale(.9 1)"}>
+          {[SIDE_PROJECTION.left, SIDE_PROJECTION.right].map(x => (
+            <g key={x}>
+              <ProjectionCase x={x} y={SIDE_PROJECTION.y} width={SIDE_PROJECTION.width} height={SIDE_PROJECTION.height} />
+              <rect x={x + 2} y={SIDE_PROJECTION.y + 2} width={SIDE_PROJECTION.width - 4}
+                height={SIDE_PROJECTION.height - 4} fill="url(#scan)" className="r-scanlines" />
+            </g>
+          ))}
           {/* status lamps beside each bezel */}
           <g className="r-lamps">
             {[180, 214, 248].map((x, i) => (
-              <circle key={`l${x}`} cx={x} cy="386" r="5" className={i === 0 ? 'lamp-on' : 'lamp-off'} />
+              <circle key={`l${x}`} cx={x} cy={SIDE_PROJECTION.y + SIDE_PROJECTION.height + 16} r="5" className={i === 0 ? 'lamp-on' : 'lamp-off'} />
             ))}
             {[1192, 1226, 1260].map((x, i) => (
-              <circle key={`r${x}`} cx={x} cy="386" r="5" className={i === 2 ? 'lamp-alert' : 'lamp-on'} />
+              <circle key={`r${x}`} cx={x} cy={SIDE_PROJECTION.y + SIDE_PROJECTION.height + 16} r="5" className={i === 2 ? 'lamp-alert' : 'lamp-on'} />
             ))}
           </g>
 
-          {/* console tiers */}
-          <polygon points="300,478 1140,478 1172,528 268,528" className="r-desk" />
-          <polygon points="150,588 1290,588 1340,664 100,664" className="r-desk" />
-          {[318, 1062].map((x) => (
-            <g key={x}>
-              <rect x={x} y="484" width="60" height="22" rx="3" className="r-glass-sm" />
-              <circle cx={x + 14} cy="495" r="4" className="lamp-on" />
-              <circle cx={x + 30} cy="495" r="4" className="lamp-off" />
-              <circle cx={x + 46} cy="495" r="4" className="lamp-on" />
-            </g>
-          ))}
-          {[190, 640, 1140].map((x, i) => (
-            <g key={x}>
-              <rect x={x} y="598" width="110" height="34" rx="3" className="r-glass-sm" />
-              <rect x={x + 10} y="606" width={60 - i * 12} height="5" className="r-trace" />
-              <rect x={x + 10} y="616" width={42 + i * 14} height="5" className="r-trace" />
-              <circle cx={x + 95} cy="615" r="4" className={i === 2 ? 'lamp-alert' : 'lamp-on'} />
-            </g>
-          ))}
-          {/* your flight console */}
-          <polygon points="0,736 1440,736 1440,900 0,900" className="r-console" />
-          <rect x="0" y="726" width="1440" height="12" className="r-desk" />
+          </g>
+          </g>
+        </svg>
+        {consoleRows.map(({ depth, banks }) => (
+          <svg key={depth} {...frame} className="scene-art camera-plane" data-camera-depth={depth} aria-hidden="true">
+            {banks.map(bank => <ConsoleBank key={bank.x} {...bank} />)}
+          </svg>
+        ))}
+        <svg {...frame} className="scene-art camera-plane" data-camera-chrome="" aria-hidden="true">
+          <rect x="-1440" y="736" width="4320" height="900" className="r-console" />
+          <rect x="-1440" y="726" width="4320" height="12" className="r-desk" />
         </svg>
 
         {/* stations: real navigation set into the consoles */}
         <nav aria-label="Stations" className="stations">
-          {STATIONS.map((s) => (
-            <a
-              key={s.id}
-              href={`#${s.id}`}
-              className={`station${s.lit ? ' station-lit' : ''}`}
-              style={at(s.x - s.w / 2, s.y, s.w)}
-            >
-              {s.label}
-            </a>
-          ))}
+          {STATIONS.map((station) => {
+            const bounds = stationTarget(station)
+            if (station.id === null) return null
+            return station.id === 'payloads' ? (
+              <button key={station.id} type="button" className="station-hit" style={bounds} aria-haspopup="dialog" onClick={event => camera.enter(station, event.currentTarget)}>
+                <span className="sr-only">{station.label}</span>
+              </button>
+            ) : (
+              <a key={station.id} className="station-hit" style={bounds} href={`#${station.id}`}>
+                <span className="sr-only">{station.label}</span>
+              </a>
+            )
+          })}
         </nav>
 
-        {zoomed && (
-          <button type="button" className="zoom-out" style={at(880, 372, 150)} onClick={() => setZoomed(false)}>
-            <span className="zoom-out-long">Full trajectory</span>
-            <span className="zoom-out-short">Full view</span>
-          </button>
-        )}
-
-        <div className="side-screen side-left" style={at(166, 100, 210, 270)}>
-          <Readout m={selected} />
-        </div>
-        <div className="side-screen side-right" style={at(1064, 100, 210, 270)}>
-          <MissionList selectedId={selected.id} onSelect={select} />
+        <div className="telemetry-modes" data-camera-chrome="" role="group" aria-label="Main telemetry screen mode">
+          <button type="button" className="key key-small" aria-pressed={mode === 'solar'} onClick={() => setMode('solar')}>Solar system</button>
+          <button type="button" className="key key-small" aria-pressed={mode === 'earth'} onClick={() => setMode('earth')}>Earth map</button>
         </div>
 
-        <div className="ident" style={at(0, 746, W)}>
+        <div data-camera-depth={.34} className="side-screen side-left" style={at(72 + SIDE_PROJECTION.left * .9, SIDE_PROJECTION.y + PROJECTION_WALL_DROP, SIDE_PROJECTION.width * .9, SIDE_PROJECTION.height)}>
+          {readout}
+        </div>
+        <div data-camera-depth={.34} className="side-screen side-right" style={at(72 + SIDE_PROJECTION.right * .9, SIDE_PROJECTION.y + PROJECTION_WALL_DROP, SIDE_PROJECTION.width * .9, SIDE_PROJECTION.height)}>
+          {catalog}
+        </div>
+
+        <div data-camera-chrome="" className="ident" style={at(0, 746, W)}>
           <div>
             <h1 id="flight-name">{profile.name}</h1>
             <p className="flight-title">
@@ -206,27 +183,94 @@ export function RoomView() {
           </a>
         </div>
       </div>
+        <div key={bootCycle} className="room-startup" aria-hidden="true">
+          <div className="startup-bezel">
+            <div className="startup-crt">
+              <span>FLIGHT CONTROL</span>
+              <span>PROJECTOR CHECK</span>
+              <span>TELEMETRY ONLINE</span>
+            </div>
+            <i className="startup-lamp" />
+          </div>
+        </div>
       </div>
+
+      <button type="button" className="key mobile-payload-station" aria-haspopup="dialog" onClick={event => camera.enter(PAYLOAD_STATION, event.currentTarget)}>
+        Open Payloads workstation
+      </button>
+      </div>
+
+      <dialog
+        ref={camera.dialog}
+        className="station-dialog station-camera"
+        aria-labelledby="payload-workstation-h"
+        onClose={camera.closed}
+        onCancel={event => { event.preventDefault(); camera.leave() }}
+        onKeyDown={event => {
+          if (event.key === 'Tab' && camera.isTravelling()) event.preventDefault()
+        }}
+      >
+        <SeatedRoom narrow={narrow} readout={readout} catalog={catalog} />
+        <div className="station-closeup">
+          <div className="station-closeup-head">
+            <h2 id="payload-workstation-h" className="placard">Payloads workstation</h2>
+            <div className="station-closeup-actions">
+              <TextureKey {...textures} />
+              <button type="button" className="key" data-return-to-room="" onClick={camera.leave}>
+                Return to room
+              </button>
+            </div>
+          </div>
+          {camera.open && <Payloads workstation />}
+          <WritingShelf />
+        </div>
+      </dialog>
 
       {/* small screens: the side screens move below the scene */}
       <div className="scene-fallback">
         <div className="glass glass-readout">
-          <Readout m={selected} />
+          {readout}
         </div>
         <div className="glass glass-readout">
-          <MissionList selectedId={selected.id} onSelect={select} />
-          {zoomed && (
-            <button type="button" className="key key-small fallback-zoom-out" onClick={() => setZoomed(false)}>
-              Full trajectory
-            </button>
-          )}
+          {catalog}
         </div>
       </div>
     </section>
   )
 }
 
-function Readout({ m }: { m: Mission }) {
+function ProjectReadout({ project }: { project: Project }) {
+  return (
+    <div className="readout" aria-live="polite">
+      <p className="status">Project</p>
+      <p className="readout-role">{project.name}</p>
+      <p className="project-map-summary">{project.description}</p>
+      <a className="readout-link" href={project.link ?? '#payloads'}>
+        {project.link ? 'Project details' : 'Payloads gallery'}
+      </a>
+    </div>
+  )
+}
+
+function ProjectCatalog({ selected, onSelect }: { selected: number; onSelect: (index: number) => void }) {
+  return (
+    <div className="mission-list">
+      <p className="mission-list-head">Projects</p>
+      <div role="group" aria-label="Select a project">
+        {projects.map((project, index) => (
+          <button key={project.name} type="button" aria-pressed={index === selected} onClick={() => onSelect(index)}>
+            {project.mapMarker && <span className="ml-year" aria-hidden="true">{index + 1}</span>}
+            <span className="ml-name">{project.name}</span>
+          </button>
+        ))}
+      </div>
+      <p className="project-map-note">Illustrative marker locations</p>
+    </div>
+  )
+}
+
+function Readout({ planet }: { planet: TelemetryPlanet }) {
+  const m = planet.mission
   return (
     <div className="readout" aria-live="polite">
       <p className={`status status-${m.status}`}>
@@ -246,22 +290,29 @@ function Readout({ m }: { m: Mission }) {
   )
 }
 
-function MissionList({ selectedId, onSelect }: { selectedId: string; onSelect: (id: string) => void }) {
+function PlanetCatalog({ selectedId, onSelect, orbitsPaused, setOrbitsPaused, clearRoute }: {
+  selectedId: string
+  onSelect: (id: string) => void
+  orbitsPaused: boolean
+  setOrbitsPaused: (paused: boolean) => void
+  clearRoute?: () => void
+}) {
   return (
-    <div className="mission-list" role="group" aria-label="Select a mission">
-      <p className="mission-list-head">Missions flown</p>
-      {[...missions].reverse().map((m) => (
-        <button
-          key={m.id}
-          type="button"
-          aria-pressed={m.id === selectedId}
-          onClick={() => onSelect(m.id)}
-        >
-          <span className={`lamp lamp-${m.status}`} aria-hidden="true" />
-          <span className="ml-name">{m.callsign}</span>
-          <span className="ml-year">'{m.start.slice(-2)}</span>
-        </button>
-      ))}
+    <div className="mission-list">
+      <p className="mission-list-head">Job planets</p>
+      <div role="group" aria-label="Job planets">
+        {[...jobPlanets].reverse().map((planet) => (
+          <button key={planet.id} type="button" aria-pressed={planet.id === selectedId} onClick={() => onSelect(planet.id)}>
+            <span className={`lamp lamp-${planet.mission.status}`} aria-hidden="true" />
+            <span className="ml-name">{planet.name}</span>
+            <span className="ml-year">'{planet.mission.start.slice(-2)}</span>
+          </button>
+        ))}
+      </div>
+      <div className="orbit-controls" role="group" aria-label="Orbit controls">
+        <button type="button" aria-pressed={orbitsPaused} onClick={() => setOrbitsPaused(!orbitsPaused)}>Pause orbits</button>
+        {clearRoute && <button type="button" onClick={clearRoute}>Clear route</button>}
+      </div>
     </div>
   )
 }
